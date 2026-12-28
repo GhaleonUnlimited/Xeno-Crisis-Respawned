@@ -49,6 +49,30 @@ def add_table(d):
         if 0x8C1875A0 <= p < 0x8C1875E4 or table.ORG - 40 <= p < table.ORG + len(code):
             put(BASE+o, struct.pack('<I', 0x8C1872BC)); n += 1
     print('table code', len(code), 'bytes,', n, 'name pointers moved')
+def add_emerge(d):
+    """Pod enemy rising from the floor (first 4 frames): white ground ring (colour 1) around its base."""
+    def tw(x, y):
+        r = 0
+        for i in range(10): r |= ((y >> i) & 1) << (2*i) | ((x >> i) & 1) << (2*i+1)
+        return r
+    new = {}
+    for rec in (0x8C12FFC4, 0x8C12FFDC, 0x8C12FFF4, 0x8C13000C):
+        u, v, du, dv, pg = struct.unpack_from('<ffffI', d, rec-BASE+4)
+        x0, y0, w, h = (round(a*1024) for a in (u, v, du, dv))
+        assert (w, h, pg) == (32, 32, 6)
+        base = 0x8C25BDFC + pg*0x80040 + 16
+        inside = lambda x, y: ((x-15.5)/15.5)**2 + ((y-24.5)/7)**2 <= 1
+        for y in range(h):
+            for x in range(w):
+                if not inside(x, y) or all(inside(x+a, y+b) for a, b in ((-1,0),(1,0),(0,-1),(0,1))): continue
+                n = tw(x0+x, y0+y); a = base + n//2
+                b = new.get(a, d[a-BASE])
+                if ((b >> 4) if n & 1 else (b & 15)) not in (0, 15): continue      # keep the creature itself
+                new[a] = (b & 0x0F) | 0x10 if n & 1 else (b & 0xF0) | 1
+    for a, b in new.items():
+        assert a not in PATCHES
+        PATCHES[a] = (bytes([d[a-BASE]]), bytes([b]))
+
 def add_shadow(d):
     """Ceiling-drop shadow (4 growing frames): white rim (colour 1) around the black (15) ellipse."""
     import struct
@@ -242,7 +266,7 @@ for f in os.listdir(SRC): shutil.copyfile(os.path.join(SRC, f), os.path.join(OUT
 t21 = glob.glob(glob.escape(OUT) + r'\*(Track 21).bin')[0]
 raw = bytearray(open(t21, 'rb').read())
 assert zlib.crc32(raw) == 0x53A24F83
-velocity(read_exe(raw)); add_table(read_exe(raw)); add_shadow(read_exe(raw)); add_music(read_exe(raw)); add_items(read_exe(raw))
+velocity(read_exe(raw)); add_table(read_exe(raw)); add_shadow(read_exe(raw)); add_emerge(read_exe(raw)); add_music(read_exe(raw)); add_items(read_exe(raw))
 m = blocks(SIZE); dirty = set()
 for addr, (old, new) in PATCHES.items():
     off = addr - BASE; blk = off & ~31; assert off % 32 + len(old) <= 32
