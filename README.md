@@ -8,7 +8,7 @@ Apply to Track 21 (the data track) of your own BIN/CUE dump:
   Xeno Crisis (USA, Japan) (En,Ja,Fr,De,Es,It,Nl,Pt) (Unl) (Track 21).bin
 
   Original: 11,324,880 bytes, CRC32 53A24F83, MD5 09f1d92b23422f4b08037f4442242342
-  Patched:  11,324,880 bytes, CRC32 5CF6A59E, MD5 803289f8bf09402cc6ebf1ffe30cc299
+  Patched:  11,324,880 bytes, CRC32 3C6ED629, MD5 da48feb16151a57cec5a5203fa403029
 
 Use ONE of the two patch files (both give the same result):
   XenoCrisisRespawned-Track21.ips      (Lunar IPS, Floating IPS, etc.)
@@ -27,6 +27,7 @@ Changes (all on by default):
   - Diagonal rolls into a wall slide along it
   - 2 players: partner revive also works in boss rooms
   - Ceiling-drop shadows have a white rim so they show on dark floors
+  - Pod enemies rising from the floor have a white ring on the ground as a warning
   - Lab room with two pods: the left pod is now solid like the right one
 
   - Shop: the ammo upgrade is now the Vulcan for 15 dog tags. You hold it until you use it:
@@ -55,6 +56,7 @@ pick it again after power-off). Hard rules, plus:
   - Area 6 boss summons two turrets at a time instead of one
 
 KallistiOS-license.txt: license notice for the library the game is built with.
+
 ```
 
 ## Source
