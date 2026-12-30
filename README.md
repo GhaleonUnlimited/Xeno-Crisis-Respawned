@@ -3,12 +3,11 @@
 An unofficial fan patch. This repository has no game data: you need your own dump of the game. Not affiliated with Bitmap Bureau.
 
 ```
-
 Apply to Track 21 (the data track) of your own BIN/CUE dump:
   Xeno Crisis (USA, Japan) (En,Ja,Fr,De,Es,It,Nl,Pt) (Unl) (Track 21).bin
 
   Original: 11,324,880 bytes, CRC32 53A24F83, MD5 09f1d92b23422f4b08037f4442242342
-  Patched:  11,324,880 bytes, CRC32 3C6ED629, MD5 da48feb16151a57cec5a5203fa403029
+  Patched:  11,324,880 bytes, CRC32 89965AF8, MD5 20a4ad1886e59058be0d233770368853
 
 Use ONE of the two patch files (both give the same result):
   XenoCrisisRespawned-Track21.ips      (Lunar IPS, Floating IPS, etc.)
@@ -33,31 +32,44 @@ Changes (all on by default):
   - Shop: the ammo upgrade is now the Vulcan for 15 dog tags. You hold it until you use it:
     pause, then press A. One per player; it can be bought again after use
   - Shop: new +10s item adds 10 seconds to every special gun for the rest of the game;
-    can be bought twice (30 dog tags each time)
+    can be bought three times (30 dog tags each time)
   - Shop: EXIT button has no gray background
   - Rotating turrets: the firing sound lasts about half a second longer
-  - Title screen: "RESPAWNED" under the logo and a GhaleonUnlimited 2026 credit
+  - Title screen: "RESPAWNED" under the logo and a GhaleonUnlimited 2027 credit
   - Marine select: John Marsh and Sarah Ridley are named (1 and 2 players)
+  - Shop status shows a new POWER UP TIME row
+  - The hack is credited in the game credits
   - Homing gun fires twice as many shots
   - Rescuing a person gives one extra dog tag, shown with a flickering icon
   - Options: PATREON NAMES on/off hides the names over people to rescue (not saved)
   - Looping music restarts by itself if the disc drive stops playing it
   - Marine colors: on marine select press up/down to choose green, blue, pink, purple,
     red or yellow (each player separately; not saved)
-  - Options: VIDEO FILTER = OFF / SCANLINES / CRT / COMPOSITE / SCAN+COMP / CRT+COMP
-    (not saved). CRT is scanlines plus darkened edges and rounded corners. COMPOSITE
-    softens the picture with texture filtering; many emulators do not show it.
+  - Options: VIDEO FILTER = OFF / SCANLINES / CRT (not saved). CRT is scanlines plus
+    darkened edges and rounded corners.
+  - Options: ENEMY CIRCLES = ON / OFF: white warning circles under enemies that drop from
+    the ceiling or rise from the floor (on by default; not saved)
+  - Options rows can be changed with left/right as well as the button
+  - A rescued hostage sometimes heals a hurt marine by one point instead of giving a dog
+    tag: 1 in 3 on Easy, 1 in 5 on Hard, 1 in 10 on Ultra Hard
 
 Ultra Hard (new third difficulty, picked in Options > Difficulty; the choice is not saved, so
 pick it again after power-off). Hard rules, plus:
-  - No big health drops
-  - Rolling is disabled
+  - No health drops at all (a rescued hostage can still leave one)
+  - Grenade power cannot be bought
+  - Area 2 boss fires three bullets all fight and is about 27% faster
+  - Area 1 boss spawns three aliens instead of two
+  - Area 4 boss fires its circle orbs at the fastest pace, spins its three spheres 20% faster, spawns round aliens in its later orb phases, and fires green orbs twice as often
+  - Area 6 boss brings out three turrets instead of one
+  - Area 5 boss brings out its target at 75% health, moves it 20% faster, and shoots about 13% more
+  - Rolling does not protect you from hits
+  - No continues, and the shop will not sell one
+  - Shield troopers and single-shot turrets fire 20% more often
+  - The title and Options screens turn deep purple
   - Area 3 ends with a boss: Death Viper, about 30% faster than in area 2
-  - Area 6 boss summons two turrets at a time instead of one
+```
 
 KallistiOS-license.txt: license notice for the library the game is built with.
-
-```
 
 ## Source
 

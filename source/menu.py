@@ -6,7 +6,7 @@ from items import Asm
 BASE, SIZE = 0x8C010000, 9048332
 SRC = BASE + SIZE                                  # where the appended block is loaded: the start of BSS
 DEST, FLAG, TABLE = 0x8C906800, 0x8C90697C, 0x8C906980
-HEAP_OLD, HEAP_NEW = 0x8C9067FC, 0x8C908000
+HEAP_OLD, HEAP_NEW = 0x8C9067FC, 0x8C90A800
 MEMSET, MEMSET_LIT, HEAP_LIT = 0x8C0A13A4, 0x8C07B02C, 0x8C07D5C8
 MODE, TOGGLE = 0x8C8F8123, 0x8C03AC30               # 0 easy, 1 hard; the code that steps it in Options
 

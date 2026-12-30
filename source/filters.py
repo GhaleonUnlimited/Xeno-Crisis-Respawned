@@ -1,14 +1,13 @@
-"""Video filter (Options row). Setting 0..5: off, scanlines, CRT, composite, scanlines+composite, CRT+composite.
-'mask' turns it into bits: 1 = scanlines, 2 = vignette and rounded corners (both drawn over the finished
-frame), 4 = composite (every picture drawn with bilinear filtering, which softens it)."""
+"""Video filter (Options row). Setting 0..2: off, scanlines, CRT (scanlines, vignette and rounded corners).
+'mask' turns it into bits: 1 = scanlines, 2 = vignette and rounded corners; both are drawn over the finished frame."""
 import math, struct
 from items import Asm
 
 def layout(org):
-    code_at, data_at = org + 0x850, org + 0xA50
+    code_at, data_at = org + 0xA50, org + 0xC50
     return code_at, data_at                    # byte at data_at is the setting
 
-LIST_BEGIN, LIST_FINISH, PRIM, COMPILE = 0x8C087B70, 0x8C087AF8, 0x8C087CA4, 0x8C087530
+LIST_BEGIN, LIST_FINISH, PRIM = 0x8C087B70, 0x8C087AF8, 0x8C087CA4
 F = lambda v: struct.unpack('<I', struct.pack('<f', v))[0]
 VERT, LAST = 0xE0000000, 0xF0000000
 
@@ -55,7 +54,7 @@ def assemble(org):
     a.L('on')
     a.li(1, LIST_BEGIN); a.jsr(1); a.mi(4, 2)
     prim(hdr_at)
-    a.li(1, vtx_at + 24); a.li(2, 0x90000000); st(2, 1)            # scanline darkness
+    a.li(1, vtx_at + 24); a.li(2, 0x38000000); st(2, 1)            # scanline darkness
     a.mi(8, 1); a.li(9, 240)
     a.L('line')                                                    # one line high, every other line
     for x, dy, fl in ((0, 1, VERT), (0, 0, VERT), (640, 1, VERT), (640, 0, LAST)):
@@ -75,14 +74,9 @@ def assemble(org):
     a.L('done')
     for r in (10, 9, 8): a.pop(r)
     a.poppr(); a.rts(); a.nop()
-    # ---- stands in for pvr_poly_compile(header, context)
-    a.L('compile'); a.pushpr(); a.push(4); a.li(1, COMPILE); a.jsr(1); a.nop()
-    a.pop(4); a.li(3, 'mask'); a.jsr(3); a.nop(); a.w(0xC900 | 4); a.tst(0, 0); a.bt('asis')
-    ld(4, 1, 2); a.li(2, 0x2000); a.w(0x200B | 1 << 8 | 2 << 4); st(1, 4, 2)   # TSP filter = bilinear
-    a.L('asis'); a.poppr(); a.rts(); a.nop()
     # ---- r0 = the setting's bits (uses r1)
     a.L('mask'); a.li(1, data_at); a.lb(1, 0); a.shll2(0); a.w(0x600B | 1 << 8)      # r1 = -4 * setting
-    a.li(0, 0x754310); a.w(0x400D | 1 << 4); a.rts(); a.w(0xC900 | 15)
+    a.li(0, 0x310); a.w(0x400D | 1 << 4); a.rts(); a.w(0xC900 | 15)
     code = a.finish()
     assert len(code) <= data_at - code_at, len(code)
     return code + bytes(data_at - code_at - len(code)) + data, a.lab
@@ -97,9 +91,6 @@ def hooks(image, lab):
     at = 0x8C0214D8
     assert u32(at) == LIST_FINISH and users(at) == [0x8C021434]
     out.append((at, p(LIST_FINISH), p(lab['overlay'])))
-    sites = [a for a in range(0x8C01D000, 0x8C023000, 4) if u32(a) == COMPILE and users(a)]
-    assert len(sites) == 12, len(sites)
-    out += [(a, p(COMPILE), p(lab['compile'])) for a in sites]
     # pvr_init: give the translucent list bins (the game had none) and 64 KiB more vertex room
     old = bytes(image[0x8C01DDAE-base:0x8C01DDB6-base])
     assert old == struct.pack('<4H', 0x64F3, struct.unpack_from('<H', old, 2)[0], 0x1F11, 0x1F12), old.hex()

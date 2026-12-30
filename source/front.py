@@ -31,7 +31,7 @@ def assemble():
     def string(label, s):
         a.L(label); a.b += s.encode() + b'\0'
         while len(a.b) % 2: a.b += b'\0'
-    string('credit_s', '` 2026 GHALEONUNLIMITED'); string('blank', ' ')
+    string('credit_s', '2027 RESPAWN: GHALEONUNLIMITED'); string('blank', ' ')
     string('n0', NAMES[0]); string('n1', NAMES[1])
     def text(label, col, row):
         a.li(4, label); a.mi(5, col); a.li(1, MENUTEXT); a.jsr(1); a.mi(6, row)
@@ -40,7 +40,7 @@ def assemble():
     a.li(1, COPYRIGHT); a.cmpeq(1, 4); a.bt('t_us'); a.li(1, MENUTEXT); a.jmp(1); a.nop()
     a.L('t_us')
     a.pushpr(); a.li(1, MENUTEXT); a.jsr(1); a.nop()
-    text('credit_s', 8, 26)
+    text('credit_s', 6, 26)
     text('blank', 9, 8)                                 # one tile, then stretch it over the lettering
     # entry of that tile in the plane list: {picture, x, y, size, ...}, 16 bytes each
     a.li(1, COLS); a.w(0x6001 | 1 << 4)                 # r0 = columns

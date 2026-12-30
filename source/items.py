@@ -9,7 +9,7 @@ NUMBER, ATTR, GREY, KILL = 0x8C0443C8, 0x8C01B8A8, 0x8C01B734, 0x8C01B1C8
 SLOT9, OFFS, T14, T34 = 0x8C8A9AF0, 0x8C1BC640, 0x8C187D14, 0x8C187D34
 
 class Asm:
-    def __init__(s,org=ORG): s.org=org; s.b=bytearray(); s.lab={}; s.br=[]; s.lit=[]
+    def __init__(s,org=ORG): s.org=org; s.b=bytearray(); s.lab={}; s.br=[]; s.lit=[]; s.fix=[]
     def pc(s): return s.org+len(s.b)
     def w(s,v): s.b+=struct.pack('<H',v&0xFFFF)
     def L(s,n): assert n not in s.lab; s.lab[n]=s.pc()
@@ -45,14 +45,21 @@ class Asm:
             if op==0xA000: assert -2048<=d<2048; v=op|d&0xFFF
             else: assert -128<=d<128, l; v=op|d&255
             struct.pack_into('<H',s.b,o,v)
+        s.flush()
+        for o,v in s.fix: struct.pack_into('<I',s.b,o,s.lab[v])
+        return bytes(s.b)
+    def flush(s):
+        """Put the pending literals here (only where code never runs on into them)."""
         while (s.org+len(s.b))%4: s.w(0x0009)
         pool={}
         for o,n,v in s.lit:
-            v=s.lab[v] if isinstance(v,str) else v
-            if v not in pool: pool[v]=s.pc(); s.b+=struct.pack('<I',v)
+            if v not in pool:
+                pool[v]=s.pc()
+                if isinstance(v,str): s.fix.append((len(s.b),v)); s.b+=bytes(4)
+                else: s.b+=struct.pack('<I',v)
             d=(pool[v]-((s.org+o&~3)+4))//4; assert 0<=d<256
             struct.pack_into('<H',s.b,o,0xD000|n<<8|d)
-        return bytes(s.b)
+        s.lit=[]
 
 def assemble():
     a=Asm()
@@ -88,9 +95,10 @@ def assemble():
     # ---- price of item r4 (0 = cannot buy); uses r0-r3 only
     a.L('cost')
     a.mr(4,0); a.cmpi(3); a.bt('c3'); a.cmpi(9); a.bt('c9')
+    a.cmpi(5); a.bf('cgo'); a.li(1,0x8C90697C); a.lb(1,2); a.tst(2,2); a.bf('c0'); a.L('cgo')   # Ultra Hard: no grenade power
     a.li(1,COST); a.jmp(1); a.nop()
     a.L('c3'); shopper(); byte_addr('vul'); a.lb(2,1); a.tst(1,1); a.bf('c0'); a.rts(); a.mi(0,15)
-    a.L('c9'); shopper(); byte_addr('own'); a.lb(2,1); a.mr(1,0); a.cmpi(2); a.bt('c0'); a.rts(); a.mi(0,30)
+    a.L('c9'); shopper(); byte_addr('own'); a.lb(2,1); a.mr(1,0); a.cmpi(3); a.bt('c0'); a.rts(); a.mi(0,30)
     a.L('c0'); a.rts(); a.mi(0,0)
     # ---- price number of the ninth slot (only on the normal shop)
     a.L('draw9')
@@ -101,9 +109,9 @@ def assemble():
     a.mi(5,73); a.mi(6,143-256); a.w(0x600C|6<<8|6<<4)          # extu.b r6 -> 143
     a.li(7,0x4000); a.call(NUMBER); a.nop()
     a.li(1,SLOT9); a.sl(0,1); a.mr(0,4); a.li(5,0xFFFF8000); a.call(ATTR); a.nop()
-    a.mr(8,0); a.cmpi(2); a.bf('d_end')
+    a.mr(8,0); a.cmpi(3); a.bf('d_end')
     a.li(1,SLOT9); a.ll(1,4); a.call(GREY); a.mi(5,1)
-    a.L('d_end'); a.pop(8); a.poppr(); a.L('d_no'); a.rts(); a.nop()
+    a.L('d_end'); a.li(1,0x8C909B00); a.jsr(1); a.nop(); a.pop(8); a.poppr(); a.L('d_no'); a.rts(); a.nop()   # 8C909B00 = extras.pup
     a.L('draw')
     a.pushpr(); a.call(DRAW); a.nop(); a.poppr(); a.bra('draw9'); a.nop()
     # ---- sound after a successful purchase (r4 = 165): apply the two new items
