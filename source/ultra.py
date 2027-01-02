@@ -41,6 +41,17 @@ def purple(base):
         new.append(r<<10|g<<5|b)
     return (at,old,struct.pack('<16H',*new))
 
+def euro_gray(base):
+    """Euro Extreme: the shades Extreme turns purple are gray instead. [(address, 4 bytes)] written over the purple."""
+    import struct
+    at, old, pur = purple(base); gray = bytearray(old)
+    for i in range(0, 32, 2):
+        v = struct.unpack_from('<H', old, i)[0]
+        if old[i:i+2] != pur[i:i+2]:
+            y = ((v >> 10 & 31)*2 + (v >> 5 & 31) + (v & 31)) // 4
+            struct.pack_into('<H', gray, i, y << 10 | y << 5 | y)
+    return [(at+i, bytes(gray[i:i+4])) for i in range(0, 32, 4) if old[i:i+4] != pur[i:i+4]]
+
 def faster_fire(d, base):
     """Ultra: shield troopers and single-shot turrets fire 20% more often."""
     out=[]
@@ -78,7 +89,7 @@ def apply(path):
             img[o:o+len(new)]=new
     for addr,old,new in extras.ULTRA_ONLY:
         o=addr-base; assert ultra[o:o+len(old)]==old,hex(addr); ultra[o:o+len(new)]=new
-    image=menu.build(normal,ultra,0x8C187D14,0x8C187D34,code,extras.ORG)
+    image=menu.build(normal,ultra,0x8C187D14,0x8C187D34,code,extras.ORG,euro_gray(base))
     n=len(image)
     data=bytearray(b''.join(raw[i*2352+24:i*2352+2072] for i in range(len(raw)//2352)))
     start=96*2048

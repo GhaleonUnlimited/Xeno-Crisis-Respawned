@@ -111,7 +111,7 @@ def assemble():
     a.li(1,SLOT9); a.sl(0,1); a.mr(0,4); a.li(5,0xFFFF8000); a.call(ATTR); a.nop()
     a.mr(8,0); a.cmpi(3); a.bf('d_end')
     a.li(1,SLOT9); a.ll(1,4); a.call(GREY); a.mi(5,1)
-    a.L('d_end'); a.li(1,0x8C909B00); a.jsr(1); a.nop(); a.pop(8); a.poppr(); a.L('d_no'); a.rts(); a.nop()   # 8C909B00 = extras.pup
+    a.L('d_end'); a.li(1,0x8C90A000); a.jsr(1); a.nop(); a.pop(8); a.poppr(); a.L('d_no'); a.rts(); a.nop()   # 8C90A000 = extras.pup
     a.L('draw')
     a.pushpr(); a.call(DRAW); a.nop(); a.poppr(); a.bra('draw9'); a.nop()
     # ---- sound after a successful purchase (r4 = 165): apply the two new items

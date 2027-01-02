@@ -3,11 +3,13 @@
 An unofficial fan patch. This repository has no game data: you need your own dump of the game. Not affiliated with Bitmap Bureau.
 
 ```
+Xeno Crisis Respawned (Dreamcast patch)
+
 Apply to Track 21 (the data track) of your own BIN/CUE dump:
   Xeno Crisis (USA, Japan) (En,Ja,Fr,De,Es,It,Nl,Pt) (Unl) (Track 21).bin
 
   Original: 11,324,880 bytes, CRC32 53A24F83, MD5 09f1d92b23422f4b08037f4442242342
-  Patched:  11,324,880 bytes, CRC32 89965AF8, MD5 20a4ad1886e59058be0d233770368853
+  Patched:  11,324,880 bytes, CRC32 3BCBA1D8, MD5 ca65b9436b785b5658614ba6d5bcd6b2
 
 Use ONE of the two patch files (both give the same result):
   XenoCrisisRespawned-Track21.ips      (Lunar IPS, Floating IPS, etc.)
@@ -40,6 +42,10 @@ Changes (all on by default):
   - Shop status shows a new POWER UP TIME row
   - The hack is credited in the game credits
   - Homing gun fires twice as many shots
+  - Area 1 boss leaves wider gaps between its bullets on Hard (a little narrower on Extreme), evenly spaced
+  - John Marsh starts with a Vulcan in hand to use from the pause screen; Sarah Ridley starts
+    one speed step faster than before (top speed, so the shop sells her no more). Marine select says so
+  - The knife swing comes out faster (its wind-up frame is gone)
   - Rescuing a person gives one extra dog tag, shown with a flickering icon
   - Options: PATREON NAMES on/off hides the names over people to rescue (not saved)
   - Looping music restarts by itself if the disc drive stops playing it
@@ -51,9 +57,9 @@ Changes (all on by default):
     the ceiling or rise from the floor (on by default; not saved)
   - Options rows can be changed with left/right as well as the button
   - A rescued hostage sometimes heals a hurt marine by one point instead of giving a dog
-    tag: 1 in 3 on Easy, 1 in 5 on Hard, 1 in 10 on Ultra Hard
+    tag: 1 in 3 on Easy, 1 in 5 on Hard, 1 in 10 on Extreme
 
-Ultra Hard (new third difficulty, picked in Options > Difficulty; the choice is not saved, so
+Extreme (new third difficulty, picked in Options > Difficulty; the choice is not saved, so
 pick it again after power-off). Hard rules, plus:
   - No health drops at all (a rescued hostage can still leave one)
   - Grenade power cannot be bought
@@ -66,7 +72,11 @@ pick it again after power-off). Hard rules, plus:
   - No continues, and the shop will not sell one
   - Shield troopers and single-shot turrets fire 20% more often
   - The title and Options screens turn deep purple
-  - Area 3 ends with a boss: Death Viper, about 30% faster than in area 2
+  - Area 3 ends with a boss: Death Viper, much faster than in area 2 (about 50% over Hard), with
+    10% more health, four bullets from its head from the start, and the area 2 boss music
+
+Euro Extreme (fourth difficulty): Extreme, except the grenade button swings the knife
+instead of throwing a grenade, and the title screen turns gray.
 ```
 
 KallistiOS-license.txt: license notice for the library the game is built with.

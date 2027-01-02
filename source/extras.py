@@ -1,9 +1,9 @@
 """Code that lives in the appended block above the program's variables (see menu.py): rescue dog tag,
 music restart safety net, and the Options row that hides the rescue names."""
-import struct
+import math, struct
 from items import Asm, W0
 import filters, rings, menu
-ORG = 0x8C907100
+ORG = 0x8C907200
 RINGS_AT = ORG + 0x1200
 PLAYERS, OBJ = 0x8C8F8151, 0x8C8D2F56        # marine objects, 64 bytes apart: x at +2, y at +4, health at +40
 SCORE, LOOPS, MPAUSED, DRIVE = 0x8C8F8142, 0x8C8F8558, 0x8C8F815A, 0xA05F708C
@@ -302,19 +302,52 @@ def boss():
     # frames in 256 update twice (26.5% faster); area 3: 77 in 256 (30%)
     import speed
     def stage_is(n): a.li(1, 0x8C8F80E0); a.lb(1, 0); a.cmpi(n)
-    a.L('boss2'); a.pushpr(); a.push(4)
-    stage_is(1); a.bf('b2run')
-    a.li(1, 0x8C8D22D6 + 64*42 + 54); a.li(2, 0x7FFF); a.w(0x2001 | 1 << 8 | 2 << 4)   # "hurt enough for triple shots" below this
-    a.L('b2run'); a.li(1, speed.UPDATE); a.jsr(1); a.nop(); a.pop(4)
-    a.mi(3, 77); stage_is(2); a.bt('b2rate'); a.mi(3, 68); stage_is(1); a.bf('b2out')
+    # Area 3 also: triple shots all fight, a fourth bullet, 128 frames in 256 update twice (50%), 10% more health
+    HP, S42 = 0x8C8D22D6 + 64*42 + 40, 0x8C8D22D6 + 64*42
+    def lw(m, n): a.w(0x6001 | n << 8 | m << 4)                       # mov.w @Rm,Rn (sign extended)
+    def sw(m, n): a.w(0x2001 | n << 8 | m << 4)
+    def sub(m, n): a.w(0x3008 | n << 8 | m << 4)
+    a.L('boss2'); a.pushpr()
+    a.li(1, S42 + 54); a.li(2, 0x7FFF); sw(2, 1)                          # "hurt enough for triple shots" below this
+    a.li(1, 'b2step'); a.jsr(1); a.nop()
+    a.mi(3, -128); a.w(0x633C); stage_is(2); a.bt('b2rate'); a.mi(3, 68); stage_is(1); a.bf('b2out')
     a.L('b2rate')
     a.li(1, 0x8C8D4F5C + 4*42); a.ll(1, 1); a.tst(1, 1); a.bt('b2out'); a.addi(1, 44); a.ll(1, 1)
     a.li(2, 'boss2'); a.cmpeq(2, 1); a.bf('b2out')                        # still alive
     a.li(1, 'b2acc'); a.lb(1, 0); a.add(3, 0); a.sb(0, 1)
     a.w(0x600C); a.cmphs(3, 0); a.bt('b2out')                             # carried past 255: run it again
-    a.li(1, speed.UPDATE); a.jsr(1); a.mi(4, 42)
-    a.L('b2out'); a.poppr(); a.rts(); a.nop()
-    a.L('b2acc'); a.w(0); a.w(0)
+    a.li(1, 'b2step'); a.jsr(1); a.nop()
+    a.L('b2out')
+    # area 3: give back 1 point of every 11 lost, so the same bar holds 10% more health
+    stage_is(2); a.bf('b2end')
+    a.li(1, HP); lw(1, 3); a.w(0x4015 | 3 << 8); a.bf('b2end')              # dead: leave it
+    a.li(1, 'b2hp'); lw(1, 2); sub(3, 2)                                 # r2 = lost since last frame
+    a.w(0x4015 | 2 << 8); a.bf('b2keep'); a.li(0, 1000); a.cmphs(0, 2); a.bt('b2keep')   # a new fight: just remember
+    a.li(1, 'b2frac'); lw(1, 0); a.add(2, 0); a.mi(2, 11)
+    a.L('b2loop'); a.w(0x3003 | 0 << 8 | 2 << 4); a.bf('b2rest'); sub(2, 0); a.addi(3, 1); a.bra('b2loop'); a.nop()
+    a.L('b2rest'); sw(0, 1); a.li(1, HP); sw(3, 1)
+    a.L('b2keep'); a.li(1, 'b2hp'); sw(3, 1)
+    a.L('b2end'); a.poppr(); a.rts(); a.nop()
+    # one run of the boss; in area 3 a volley of three gets a fourth bullet, wide to one side and then the other
+    a.L('b2step'); a.pushpr(); a.li(1, 0x8C8F8134); a.lb(1, 0); a.push(0)
+    a.li(1, speed.UPDATE); a.jsr(1); a.mi(4, 42); a.pop(2)
+    stage_is(2); a.bf('b2no')
+    a.li(1, 0x8C8F8134); a.lb(1, 0); a.cmpeq(2, 0); a.bt('b2no')           # nothing was fired
+    a.li(1, S42 + 39); a.lb(1, 0); a.cmpi(60); a.bf('b2no')                # and it was the volley
+    a.li(1, 'b2side'); a.lb(1, 0); a.w(0xCA01); a.sb(0, 1); a.tst(0, 0); a.mi(3, 40); a.bt('b2ang'); a.mi(3, -40)
+    a.L('b2ang'); a.li(1, S42 + 18); a.lb(1, 0); a.add(0, 3); a.w(0x633C)   # r3 = its angle
+    a.mr(3, 0); a.w(0xC820); a.w(0x0729); a.mr(3, 1); a.mi(5, -5); a.w(0x415D); a.add(1, 7)
+    a.mr(3, 0); a.add(0, 0)
+    a.li(1, 0x8C1BE784); a.w(0x021D); a.shll2(2); a.shll2(2); a.push(2)
+    a.li(1, 0x8C1BE984); a.w(0x021D); a.shll2(2); a.shll2(2); a.push(2)
+    a.li(1, S42 + 4); lw(1, 2); a.li(1, 640); sub(1, 2); a.push(2)
+    a.li(1, S42 + 2); lw(1, 2); a.li(1, 256); sub(1, 2); a.push(2)
+    a.li(1, 0x8C8F8134); a.lb(1, 6); a.addi(6, 17); a.li(4, 0x8C1324F0); a.li(5, 1058)
+    a.li(1, 0x8C05DAB4); a.jsr(1); a.nop(); a.addi(15, 16)
+    a.li(1, 0x8C8F8134); a.lb(1, 0); a.addi(0, 1); a.w(0xC907); a.sb(0, 1)
+    a.L('b2no'); a.poppr(); a.rts(); a.nop()
+    for n in ('b2acc', 'b2side', 'b2hp', 'b2frac'): a.L(n); a.w(0)
+    a.flush()                                                             # literals within reach
     # ---- Ultra Hard, area 1 boss: a third alien (slot 47) whenever its two (slots 43, 44) are both out
     PTR, ALIEN = 0x8C8D4F5C, 47
     def upd(n): a.li(1, PTR + 4*n); a.ll(1, 1); a.addi(1, 44); a.ll(1, 1); a.tst(1, 1)
@@ -423,6 +456,12 @@ def boss():
         a.L('t%ds' % k); a.w(0x2001 | 1 << 8 | 0 << 4)
         a.L('t%dn' % k)
     a.pop(0); a.poppr(); a.rts(); a.nop()
+    # area 1 boss: direction tables four times as fine as the game's (which hold -16..16, so angles landed on
+    # steps of about 4 degrees and the gaps in its fan came out uneven)
+    a.flush()
+    for name, f in (('cos64', math.cos), ('sin64', math.sin)):
+        a.L(name)
+        for k in range(256): a.w(round(64 * f((k - 64) * math.pi / 128)))
     code = a.finish()
     return code, a.lab
 
@@ -432,7 +471,7 @@ def cstr_ok(image, a, text):
     o = a - 0x8C010000
     return 0 <= o < len(image) - 64 and image[o+1:o+1+len(text)] == text and image[o+1+len(text)] == 0
 
-PUP_AT = ORG + 0x2A00                        # fixed: items.draw9 calls it
+PUP_AT = ORG + 0x2E00                        # fixed: items.draw9 calls it
 BOSS_AT = PUP_AT + 0x200
 CLOSE = 0x8C01B730
 
@@ -472,8 +511,12 @@ def hooks(image):
     i = struct.unpack('<H', get(0x8C030354, 2))[0]; assert i >> 12 == 0xD
     tick_at = (0x8C030354 & ~3) + 4 + 4 * (i & 255)
     tick_orig = struct.unpack('<I', get(tick_at))[0]
-    code, L = assemble(frame_orig, tick_orig)
-    out = []
+    import perks
+    pcode, PL, pout = perks.hooks(get, tick_orig)
+    code, L = assemble(frame_orig, PL['tick'])
+    assert len(code) <= perks.AT - ORG, hex(ORG + len(code))
+    code += bytes(perks.AT - ORG - len(code)) + pcode
+    out = list(pout)
     def lit(at, old, new, users):
         found = [a for a in range(at-1024, at, 2) if image[a-base+1] >> 4 == 0xD and (a & ~3) + 4 + 4*image[a-base] == at]
         assert found == users and get(at) == p(old), (hex(at), [hex(x) for x in found], get(at).hex())
@@ -556,6 +599,33 @@ def hooks(image):
         was = struct.unpack_from('<H', word, k)[0]; assert was >> 8 == (0x89 if at == 0x8C063D26 else 0x92), (hex(at), hex(was))
         struct.pack_into('<H', word, k, new)
         ULTRA_ONLY.append((at & ~3, get(at & ~3), bytes(word)))
+    # area 1 boss: wider gaps in its fan (the four side shots sit 1 and 2 gaps either side of the aimed one).
+    # A gap was 8/256 of a turn (11 deg): now 14 (20 deg) on Hard and 11 (15 deg) on Ultra Hard
+    for at, was, gap in ((0x8C067086, b'\xf8\x70', -1), (0x8C0670F4, b'\x08\x70', 1),
+                         (0x8C067162, b'\xf0\x70', -2), (0x8C0671CA, b'\x10\x73', 2)):
+        a4 = at & ~3; k = at & 3
+        assert get(at, 2) == was, hex(at)
+        words = []
+        for units in (14, 11):
+            word = bytearray(get(a4)); word[k] = gap * units & 255; words.append(bytes(word))
+        out.append((a4, get(a4), words[0]))
+        ULTRA_ONLY.append((a4, words[0], words[1]))
+    # every side shot also had its own random nudge, added on top of the last one's, so gaps came out uneven:
+    # drop it (the whole fan still wobbles around the marine with the aimed shot)
+    for at in (0x8C06707E, 0x8C0670EC, 0x8C06715A):
+        ins(at, h(0x337C), h(0x0009))                        # add r7,r3 -> nop
+    ins(0x8C0671C4, get(0x8C0671C4), h(0xE700))              # the last one: nudge = 0 instead of a random sign
+    # the finer tables (64 instead of 16), and the x4 after the x3 goes, so the speed is the same
+    for lits, old, name in (((0x8C066B44, 0x8C066E20, 0x8C067040, 0x8C0671FC), 0x8C1BE984, 'cos64'),
+                            ((0x8C066B3C, 0x8C066E18, 0x8C067044, 0x8C0671F8), 0x8C1BE784, 'sin64')):
+        for at in lits: ins(at, p(old), p(L[name]))
+    for at, reg in ((0x8C066A92, 5), (0x8C066AA0, 5), (0x8C066B06, 5), (0x8C066B1A, 5), (0x8C066BB0, 3),
+                    (0x8C066BBC, 3), (0x8C066FBC, 7), (0x8C066FCA, 3), (0x8C0670A0, 5), (0x8C0670B4, 5),
+                    (0x8C06710E, 5), (0x8C067122, 5), (0x8C06717C, 5), (0x8C067190, 5)):
+        ins(at, h(0x4008 | reg << 8), h(0x0009))             # shll2 -> nop
+    # Death Viper's room in area 3 plays area 2's boss music
+    a4 = 0x8C1BC550; assert get(a4) == b'\x08\x09\x03\x0a'
+    ULTRA_ONLY.append((a4, get(a4), b'\x08\x09\x09\x0a'))
     # area 5 boss shoots more: 9 shots to a burst instead of 8, and 9 bullets to a ring instead of 8
     for at, old, new in ((0x8C0654B6, 0xE308, 0xE309), (0x8C065976, 0xE908, 0xE909), (0x8C0659D8, 0x7020, 0x701C)):
         word = bytearray(get(at & ~3)); k = at & 3

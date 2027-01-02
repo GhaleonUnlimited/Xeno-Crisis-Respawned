@@ -12,10 +12,10 @@ def tw(x, y): return sum(((y>>i)&1) << (2*i) | ((x>>i)&1) << (2*i+1) for i in ra
 # (records, frame size, ellipse centre, radii)
 EMERGE = [
     ((0x8C12FFC4, 0x8C12FFDC, 0x8C12FFF4, 0x8C13000C), (32, 32), (15.5, 24.5), (15.5, 7)),     # pods
+    (tuple(range(0x8C12F82C, 0x8C12F964, 0x18)), (32, 32), (15.5, 24.5), (15.5, 7)),          # mound that bursts out of the ground
     (tuple(range(0x8C13072C, 0x8C130894, 0x18)), (32, 24), (15.5, 18.5), (15.5, 5)),             # floor hole, pod rising
     ((0x8C130B7C, 0x8C130B94, 0x8C130BAC, 0x8C130BC4), (32, 32), (15.5, 24.5), (15.5, 7)),     # tentacle pods
     ((0x8C130D5C, 0x8C130D74, 0x8C130D8C, 0x8C130DA4), (32, 32), (15.5, 24.5), (15.5, 7)),
-    (tuple(range(0x8C12E80C, 0x8C12E89C, 0x18)), (24, 32), (11.5, 26), (11.5, 5.5)),             # pillars
 ]
 
 def pixels(d):
